@@ -148,10 +148,18 @@ local function ClassicBar(bar)
 	local texture = barTextures[bar]
 	if not texture then
 		local native = bar:GetStatusBarTexture()
+		if not native then
+			bar:SetStatusBarTexture(STATUSBAR)
+			native = bar:GetStatusBarTexture()
+		end
 		texture = bar:CreateTexture(nil, "ARTWORK")
 		texture:SetTexture(STATUSBAR)
-		texture:SetPoint("TOPLEFT", native, "TOPLEFT")
-		texture:SetPoint("BOTTOMRIGHT", native, "BOTTOMRIGHT")
+		if native then
+			texture:SetPoint("TOPLEFT", native, "TOPLEFT")
+			texture:SetPoint("BOTTOMRIGHT", native, "BOTTOMRIGHT")
+		else
+			texture:SetAllPoints(bar)
+		end
 		barTextures[bar] = texture
 		nativeTextures[bar] = native
 	end
@@ -1226,6 +1234,8 @@ local function AttachCastBar()
 end
 
 local function CastBarLook(bar, look)
+	bar.classicStyleCastBar = true
+	bar.playCastFX = false
 	local small = look ~= "CLASSIC"
 	local border, flash, shield, text = bar.Border, bar.Flash, bar.BorderShield, bar.Text
 	Art(border, CB..(small and "UI-CastingBar-Border-Small" or "UI-CastingBar-Border"))
@@ -1290,6 +1300,8 @@ local function SkinCastBar(bar, look)
 		return
 	end
 	skinnedCastBars[bar] = true
+	bar.classicStyleCastBar = true
+	bar.playCastFX = false
 	ClassicBar(bar)
 	bar.Background:SetTexture(0, 0, 0, 0.5)
 	bar.Background:SetDrawLayer("BACKGROUND")
