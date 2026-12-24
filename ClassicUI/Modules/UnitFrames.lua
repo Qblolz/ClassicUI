@@ -1280,7 +1280,9 @@ local function CastBarLook(bar, look)
 		bar.Spark:SetTexCoord(0, 1, 0.0625, 1.0625)
 	end
 	if bar.TextBorder then
-		Hide(bar.TextBorder)
+		bar.TextBorder:SetTexture(nil)
+		bar.TextBorder:SetAlpha(0)
+		bar.TextBorder:Hide()
 	end
 end
 
@@ -1303,7 +1305,9 @@ local function SkinCastBar(bar, look)
 	bar.classicStyleCastBar = true
 	bar.playCastFX = false
 	ClassicBar(bar)
-	bar.Background:SetTexture(0, 0, 0, 0.5)
+	bar.Background:SetTexture("Interface\\Buttons\\WHITE8X8")
+	bar.Background:SetVertexColor(0, 0, 0, 0.5)
+	bar.Background:SetTexCoord(0, 1, 0, 1)
 	bar.Background:SetDrawLayer("BACKGROUND")
 	bar.Background:ClearAllPoints()
 	bar.Background:SetAllPoints(bar)
