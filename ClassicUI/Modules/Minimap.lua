@@ -307,7 +307,7 @@ local function EyeOnUpdate(eye, elapsed)
 		end
 	else
 		eyeAnimating = true
-		AnimateTexCoords(eyeTexture, 512, 256, 64, 64, 29, elapsed)
+		AnimateTexCoords(eyeTexture, 512, 256, 64, 64, 29, elapsed, 0.089)
 	end
 end
 
