@@ -1,5 +1,16 @@
 local L = LibStub("AceLocale-3.0"):GetLocale("ClassicUI")
 local M = ClassicUI:NewModule("ActionBars")
+
+-- Layout changes move protected action-bar frames. Doing that during combat is
+-- blocked (and partial updates leave KActionBars/QbUI layouts half-applied), so
+-- defer every layout pass until PLAYER_REGEN_ENABLED fires.
+local function CombatDeferred()
+	if InCombatLockdown() then
+		M.pending = true
+		return true
+	end
+	return false
+end
 M.displayName = L["Bottom panel"]
 
 local _G = _G
@@ -450,6 +461,7 @@ function M:CreateArt()
 end
 
 function M:UpdateArt()
+	if CombatDeferred() then return end
 	local art = MainMenuBarArtFrame
 	art:Show()
 	art:SetScale(1)
@@ -864,6 +876,7 @@ function M:LayoutVehicleMicroButtons()
 end
 
 function M:LayoutMicroButtons()
+	if CombatDeferred() then return end
 	local parent = MicroMenu:GetParent()
 	local vehicle = parent == VehicleMenuBar
 	if not vehicle and parent ~= MicroMenuContainer then
@@ -950,6 +963,7 @@ local function SetBagIcon(button, texture)
 end
 
 function M:LayoutBags()
+	if CombatDeferred() then return end
 	local prev = MainMenuBarBackpackButton
 	prev:SetSize(30, 30)
 	Place(prev, "BOTTOMRIGHT", MainMenuBar, "BOTTOMRIGHT", -4, 6)
@@ -1059,6 +1073,7 @@ local function StackWatchBar(bar, level)
 end
 
 function M:LayoutWatchBars()
+	if CombatDeferred() then return end
 	local xp, rep = ShownWatchBars()
 	local shown = MainMenuBar:IsShown()
 	local level = MainMenuBar:GetFrameLevel() + 1
@@ -1130,11 +1145,13 @@ function M:SetupWatchBars()
 end
 
 function M:OnWatchBarsChanged()
+	if CombatDeferred() then return end
 	self:LayoutWatchBars()
 	self:QueueUpdate()
 end
 
 function M:Update()
+	if CombatDeferred() then return end
 	self:UpdateArt()
 	self:LayoutWatchBars()
 	self:UpdateBars()
@@ -1144,6 +1161,7 @@ function M:Update()
 end
 
 function M:QueueUpdate()
+	if CombatDeferred() then return end
 	self.driver:Show()
 end
 
@@ -1203,7 +1221,8 @@ function M:OnEnable()
 	self:RegisterEvent("UPDATE_SHAPESHIFT_FORMS", "QueueUpdate")
 	self:RegisterEvent("PLAYER_REGEN_ENABLED", function()
 		if self.pending then
-			self:UpdateBars()
+			self.pending = nil
+			self:Update()
 		end
 	end)
 
