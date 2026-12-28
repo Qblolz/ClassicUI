@@ -7,6 +7,7 @@
 ## X-Category: Action Bars
 ## X-License: GNU General Public License version 3 (GPLv3)
 ## SavedVariables: ClassicUI_DB
+## X-Sirus-Update: https://github.com/Qblolz/ClassicUI/tree/sirus_reborn/ClassicUI
 
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
