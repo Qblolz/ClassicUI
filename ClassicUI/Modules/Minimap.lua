@@ -33,6 +33,12 @@ local function NewTexture(parent, name, layer, file, width, height, x, y)
 end
 
 function M:ApplyLayout()
+	if InCombatLockdown() then
+		self.pendingLayout = true
+		self:RegisterEvent("PLAYER_REGEN_ENABLED")
+		return
+	end
+	self.pendingLayout = nil
 	MinimapCluster:SetSize(192, 192)
 	MinimapCluster.MinimapContainer:SetScale(1)
 
@@ -376,6 +382,9 @@ end
 
 function M:PLAYER_REGEN_ENABLED()
 	self:UnregisterEvent("PLAYER_REGEN_ENABLED")
+	if self.pendingLayout then
+		self:ApplyLayout()
+	end
 	self:UpdateRightContainer()
 end
 
