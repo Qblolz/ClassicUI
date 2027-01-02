@@ -227,6 +227,32 @@ local function SkinBars(health, mana)
 	end
 end
 
+local function TargetBars(frame)
+	local container, _, _, healthBar, _, manaBar = GetTargetParts(frame)
+	if not container then
+		return
+	end
+	if container.Background then
+		container.Background:SetTexture(0, 0, 0, 0.5)
+		container.Background:SetAlpha(1)
+		container.Background:SetSize(119, 41)
+		Point(container.Background, "TOPRIGHT", frame, "TOPRIGHT", -106, -22)
+	end
+	local healthBox = healthBar and healthBar:GetParent()
+	if healthBox then
+		healthBox:SetSize(119, 12)
+		Point(healthBox, "TOPRIGHT", frame, "TOPRIGHT", -106, -41)
+	end
+	if healthBar then
+		healthBar:SetSize(119, 12)
+	end
+	if manaBar then
+		manaBar:SetSize(119, 12)
+		Point(manaBar, "TOPRIGHT", frame, "TOPRIGHT", -106, -52)
+	end
+	SkinBars(healthBar, manaBar)
+end
+
 local function SkinCategoryBox(box, frame, mirrored)
 	if not box then
 		return
@@ -762,20 +788,8 @@ local function TargetArt(frame)
 	if frame.renegadeIcon then
 		frame.renegadeIcon:SetSize(26, 34)
 	end
-	local healthBox = healthBar and healthBar:GetParent()
-	if healthBox then
-		healthBox:SetSize(119, 12)
-		Point(healthBox, "TOPRIGHT", frame, "TOPRIGHT", -106, -41)
-	end
-	if healthBar then
-		healthBar:SetSize(119, 12)
-	end
-	if manaBar then
-		manaBar:SetSize(119, 12)
-		Point(manaBar, "TOPRIGHT", frame, "TOPRIGHT", -106, -52)
-	end
 	Hide(frame.bossTexture)
-	SkinBars(healthBar, manaBar)
+	TargetBars(frame)
 end
 
 local function SkinTarget(frame, place)
@@ -885,7 +899,11 @@ local function SpellbarPosition(bar)
 	local parent = bar:GetParent()
 	if bar.boss then
 		if skinnedBosses[parent] then
-			Point(bar, "TOPLEFT", parent, "BOTTOMLEFT", 25, 10)
+			if bar.castBarOnSide then
+				Point(bar, "RIGHT", parent, "LEFT", -8, 6)
+			else
+				Point(bar, "TOPLEFT", parent, "BOTTOMLEFT", 25, 10)
+			end
 		end
 		return
 	end
@@ -929,6 +947,11 @@ local function SkinTargets()
 
 	hooksecurefunc("UnitFrameVip_Update", UpdateBorder)
 	hooksecurefunc("TargetFrame_CheckClassification", UpdateBorder)
+	hooksecurefunc("TargetFrame_SetMinusLayout", function(frame)
+		if (skinnedTargets[frame] or skinnedBosses[frame]) and frame.healthbar and frame.healthbar:GetWidth() ~= 119 then
+			TargetBars(frame)
+		end
+	end)
 	hooksecurefunc("TargetFrame_CheckFaction", function(frame)
 		if skinnedTargets[frame] or skinnedBosses[frame] then
 			TargetFaction(frame)
@@ -964,14 +987,13 @@ local function SkinTargets()
 	end)
 end
 
-local function PlaceBosses()
-	if not IsDefault(BossTargetFrameContainer) then
-		return
+local function GetBossFramePadding(self, frame)
+	local scale = frame:GetScale()
+	if self.castBarOnSide and frame.spellbar then
+		local left = frame.spellbar:GetWidth() + 30
+		return left * scale, -68 * scale, 0, -18 * scale
 	end
-	Point(Boss1TargetFrame, "TOPRIGHT", BossTargetFrameContainer, "TOPRIGHT", 60, 0)
-	for i = 2, MAX_BOSS_FRAMES do
-		Point(_G["Boss"..i.."TargetFrame"], "TOPLEFT", _G["Boss"..(i - 1).."TargetFrame"], "BOTTOMLEFT", 0, -30)
-	end
+	return 12 * scale, -68 * scale, 0, 0
 end
 
 local function SkinBosses()
@@ -1010,10 +1032,14 @@ local function SkinBosses()
 			SpellbarPosition(frame.spellbar)
 		end
 	end
-	hooksecurefunc(BossTargetFrameContainer, "Layout", function()
-		Protected(PlaceBosses)
-	end)
-	Protected(PlaceBosses)
+	if BossTargetFrameContainer then
+		BossTargetFrameContainer.rightPadding = 0
+		BossTargetFrameContainer.spacing = 4
+		BossTargetFrameContainer.GetChildPadding = GetBossFramePadding
+		if BossTargetFrameContainer:IsShown() then
+			BossTargetFrameContainer:UpdateSize()
+		end
+	end
 end
 
 local function PetArt()
@@ -1330,10 +1356,14 @@ local function AttachCastBar()
 	end
 end
 
+local skinnedCastBars = {}
+local castBarLarge = {}
+
 local function CastBarLook(bar, look)
 	bar.classicStyleCastBar = true
 	bar.playCastFX = false
 	local small = look ~= "CLASSIC"
+	castBarLarge[bar] = not small
 	local border, flash, shield, text = bar.Border, bar.Flash, bar.BorderShield, bar.Text
 	Art(border, CB..(small and "UI-CastingBar-Border-Small" or "UI-CastingBar-Border"))
 	Art(flash, CB..(small and "UI-CastingBar-Flash-Small" or "UI-CastingBar-Flash"))
@@ -1383,8 +1413,6 @@ local function CastBarLook(bar, look)
 	end
 end
 
-local skinnedCastBars = {}
-
 local function CastBarColor(bar, isFull)
 	if not skinnedCastBars[bar] then
 		return
@@ -1392,6 +1420,28 @@ local function CastBarColor(bar, isFull)
 	local info = CastingBarFrame_GetTypeInfo(bar, bar.barType)
 	local color = info and (isFull and info.classicFullColor or info.classicFillColor) or CASTBAR_CLASSIC_YELLOW
 	ClassicBar(bar):SetVertexColor(color.r, color.g, color.b)
+end
+
+local function CastBarSpark(bar)
+	if not skinnedCastBars[bar] then
+		return
+	end
+	local large = castBarLarge[bar]
+	Art(bar.Spark, CB.."UI-CastingBar-Spark", 32, 32, 0, 1, large and 0.0625 or 0, large and 1.0625 or 1)
+	bar.Spark:SetBlendMode("ADD")
+end
+
+local function CastBarFlash(bar)
+	if not skinnedCastBars[bar] then
+		return
+	end
+	Art(bar.Flash, CB..(castBarLarge[bar] and "UI-CastingBar-Flash" or "UI-CastingBar-Flash-Small"))
+end
+
+local function CastBarBorder(bar)
+	if skinnedCastBars[bar] and bar.Border and bar.BorderShield then
+		bar.Border:SetShown(not bar.BorderShield:IsShown())
+	end
 end
 
 local function SkinCastBar(bar, look)
@@ -1408,9 +1458,10 @@ local function SkinCastBar(bar, look)
 	bar.Background:SetDrawLayer("BACKGROUND")
 	bar.Background:ClearAllPoints()
 	bar.Background:SetAllPoints(bar)
-	Art(bar.Spark, CB.."UI-CastingBar-Spark", 32, 32)
-	bar.Spark:SetBlendMode("ADD")
 	CastBarLook(bar, look or bar.look)
+	CastBarSpark(bar)
+	CastBarFlash(bar)
+	CastBarBorder(bar)
 	CastBarColor(bar, false)
 end
 
@@ -1477,6 +1528,12 @@ local function SkinCastBars()
 	SkinCastBar(PetCastingBarFrame)
 	SkinCastBar(TargetFrameSpellBar, "UNITFRAME")
 	SkinCastBar(FocusFrameSpellBar, "UNITFRAME")
+	if TargetFrameToT and TargetFrameToT.spellbar then
+		SkinCastBar(TargetFrameToT.spellbar, "UNITFRAME")
+	end
+	if FocusFrameToT and FocusFrameToT.spellbar then
+		SkinCastBar(FocusFrameToT.spellbar, "UNITFRAME")
+	end
 	for i = 1, MAX_BOSS_FRAMES do
 		SkinCastBar(_G["Boss"..i.."TargetFrameSpellBar"], "UNITFRAME")
 	end
@@ -1486,6 +1543,9 @@ local function SkinCastBars()
 		end
 	end)
 	hooksecurefunc("CastingBarFrame_UpdateBarFillTexture", CastBarColor)
+	hooksecurefunc("CastingBarFrame_UpdateIconShown", CastBarBorder)
+	hooksecurefunc("CastingBarFrame_ShowSpark", CastBarSpark)
+	hooksecurefunc("CastingBarFrame_UpdateFlashAtlas", CastBarFlash)
 	hooksecurefunc("CastingBarFrame_FinishSpell", function(bar)
 		CastBarColor(bar, true)
 	end)

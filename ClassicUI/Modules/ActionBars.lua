@@ -236,6 +236,25 @@ local function UpdateNormalTexture(button)
 	SetTex(normal, empty and QUICKSLOT or QUICKSLOT2)
 end
 
+local function SizeActionButtonBorder(button, width, height)
+	if vehicleButton[button] then
+		return
+	end
+	local border = button.Border or (button.GetName and _G[button:GetName() .. "Border"])
+	if not border then
+		return
+	end
+	width = width or button:GetWidth()
+	height = height or button:GetHeight()
+	if not width or width <= 0 then
+		width = 36
+	end
+	if not height or height <= 0 then
+		height = 36
+	end
+	border:SetSize(width * 62 / 36, height * 62 / 36)
+end
+
 local function SkinActionButton(button)
 	local name = button:GetName()
 	local size = normalSize[button] or 66
@@ -295,7 +314,7 @@ local function SkinActionButton(button)
 		SetTex(border, BUTTONS .. "UI-ActionButton-Border")
 		border:SetBlendMode("ADD")
 		Place(border, "CENTER", button, "CENTER", 0, 0)
-		border:SetSize(62, 62)
+		SizeActionButtonBorder(button, button:GetWidth(), button:GetHeight())
 	end
 
 	local spell = button.SpellHighlightTexture
@@ -303,6 +322,11 @@ local function SkinActionButton(button)
 		SetTex(spell, "Interface\\ContainerFrame\\Bags", 0.408203, 0.494141, 0.179688, 0.351563)
 		Place(spell, "CENTER", button, "CENTER", 0, 0)
 		spell:SetSize(44, 44)
+	end
+
+	if button.QuickKeybindHighlightTexture then
+		button.QuickKeybindHighlightTexture:ClearAllPoints()
+		button.QuickKeybindHighlightTexture:SetAllPoints(button)
 	end
 
 	if button.FlyoutBorderShadow then
@@ -1184,6 +1208,7 @@ function M:OnEnable()
 				normalSize[button] = (prefix == "PetActionButton" and 54) or (vehicleButton[button] and 105) or 66
 				SkinActionButton(button)
 				self:SecureHook(button, "UpdateButtonArt", SkinActionButton)
+				button:HookScript("OnSizeChanged", SizeActionButtonBorder)
 			end
 		end
 	end
