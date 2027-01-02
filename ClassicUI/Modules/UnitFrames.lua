@@ -343,7 +343,9 @@ local function FrameBorder(health, mana, texture, vehicle)
 	layer:SetAllPoints(parent)
 	local healthLevel = health and health:GetFrameLevel() or 0
 	local manaLayer = mana and mana:GetFrameLevel() or 0
-	layer:SetFrameLevel(math.max(healthLevel, manaLayer))
+	-- Target/Focus keep the bars and the classic border on the same frame level,
+	-- so the border must be one level above to cover the bar edges like 3.3.5.
+	layer:SetFrameLevel(math.max(healthLevel, manaLayer) + 1)
 	texture:SetParent(layer)
 	texture:SetDrawLayer("OVERLAY", -1)
 	texture.classicBorderLayer = layer

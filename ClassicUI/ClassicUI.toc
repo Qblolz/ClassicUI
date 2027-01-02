@@ -1,14 +1,14 @@
 ## Interface: 50400
-## X-SIRUS-VERSION: 3
+## X-SIRUS-VERSION: 4
 ## Title: ClassicUI
 ## Author: Sirus, Qblolz (Sirus Reborn)
-## Version: 1.1.7
-## Notes: |@Version: 1@|Restores the classic pre-Dragonflight interface
-## Notes-ruRU: |@Version: 1@|Возвращает классический интерфейс, как до Dragonflight
+## Version: 1.1.8
+## Notes: Restores the classic pre-Dragonflight interface
+## Notes-ruRU: Возвращает классический интерфейс, как до Dragonflight
 ## X-Category: Action Bars
 ## X-License: GNU General Public License version 3 (GPLv3)
 ## SavedVariables: ClassicUI_DB
-## X-Sirus-Update: https://github.com/sirus-addons/ClassicUI/tree/master/ClassicUI
+## X-Sirus-Update: https://github.com/Qblolz/ClassicUI/tree/sirus_reborn/ClassicUI
 
 Libs\LibStub\LibStub.lua
 Libs\CallbackHandler-1.0\CallbackHandler-1.0.xml
