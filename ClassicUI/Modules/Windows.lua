@@ -1021,23 +1021,13 @@ local function UpdateBackpackSearch(frame)
 	if frame:GetID() ~= 0 or BagItemSearchBox.anchorBag ~= frame then
 		return
 	end
-	BagItemAutoSortButton:Hide()
-	BagExpirationItemButton:SetPoint("RIGHT", frame.CloseButton, "LEFT", 3, 0)
-	if not BagKeyRingFrame then
-		return
-	end
-	BagKeyRingFrame:ClearAllPoints()
-	BagKeyRingFrame:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -9, -28)
 	BagItemSearchBox:ClearAllPoints()
-	if HasKey() then
-		BagKeyRingFrame:Show()
-		BagItemSearchBox:SetSize(100, 20)
-		BagItemSearchBox:SetPoint("RIGHT", BagKeyRingFrame, "LEFT")
-	else
-		BagKeyRingFrame:Hide()
-		BagItemSearchBox:SetSize(130, 20)
-		BagItemSearchBox:SetPoint("RIGHT", BagKeyRingFrame, "RIGHT", -6, 0)
-	end
+	BagItemSearchBox:SetPoint("TOPLEFT", frame, "TOPLEFT", 55, -34)
+	BagItemSearchBox:SetSize(85, 20)
+	BagItemAutoSortButton:ClearAllPoints()
+	BagItemAutoSortButton:SetPoint("LEFT", BagItemSearchBox, "RIGHT", 1, 0)
+	BagExpirationItemButton:ClearAllPoints()
+	BagExpirationItemButton:SetPoint("LEFT", BagItemAutoSortButton, "RIGHT", 1, 0)
 end
 
 local function UsingCombinedBags()
@@ -1120,8 +1110,24 @@ function M:UpdateBags()
 end
 
 function M:EnableBags()
+	for i = 1, NUM_CONTAINER_FRAMES do
+		local frame = _G["ContainerFrame" .. i]
+		if frame
+			and not (frame.IsCombinedBagContainer and frame:IsCombinedBagContainer())
+			and not (frame.IsCombinedBankContainer and frame:IsCombinedBankContainer())
+		then
+			if frame.UpdateFrameSize then
+				self:SecureHook(frame, "UpdateFrameSize", LayoutBag)
+			end
+			if frame.UpdateItemLayout then
+				self:SecureHook(frame, "UpdateItemLayout", LayoutBag)
+			end
+			if frame.UpdateSearchBox then
+				self:SecureHook(frame, "UpdateSearchBox", UpdateBackpackSearch)
+			end
+		end
+	end
 	self:SecureHook("UpdateContainerFrameAnchors", "UpdateBags")
-	self:SecureHook(ContainerFrame1, "UpdateSearchBox", UpdateBackpackSearch)
 	self:UpdateBags()
 end
 
