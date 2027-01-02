@@ -30,6 +30,8 @@ local categoryBorders = {}
 local nameBackgrounds = {}
 local skinnedTargets = {}
 local skinnedBosses = {}
+local skinnedBars = {}
+local UNITBAR_TEXTURE = "Interface\\AddOns\\ClassicUI\\Media\\UI-StatusBar"
 
 -- Current client unit frames use nested parentKeys instead of the old global frames.
 local PlayerContainer = PlayerFrame and PlayerFrame.PlayerFrameContainer
@@ -175,27 +177,52 @@ nativeHider:SetScript("OnUpdate", function()
 	end
 end)
 
+local function RectangularMask(mask, bar)
+	if mask then
+		mask:SetTexture("Interface\\Buttons\\WHITE8X8")
+		mask:SetTexCoord(0, 1, 0, 1)
+		mask:ClearAllPoints()
+		mask:SetAllPoints(bar)
+	end
+end
+
+local function StyleUnitBar(bar)
+	if not bar then
+		return
+	end
+	skinnedBars[bar] = true
+	bar:SetStatusBarTexture(UNITBAR_TEXTURE)
+	local mask = bar.HealthBarMask or bar.ManaBarMask
+	if not mask then
+		local parent = bar:GetParent()
+		mask = parent and (parent.HealthBarMask or parent.ManaBarMask)
+	end
+	if not mask and bar.GetName then
+		local name = bar:GetName()
+		mask = name and _G[name .. "Mask"]
+	end
+	RectangularMask(mask, bar)
+end
+
 local function HealthColor(bar, unit)
-	local texture = barTextures[bar]
-	if not texture then
+	if not skinnedBars[bar] then
 		return
 	end
 	unit = unit or bar.unit
 	if not unit or not UnitExists(unit) then
-		texture:SetVertexColor(0, 1, 0)
+		bar:SetStatusBarColor(0, 1, 0)
 	elseif not UnitIsConnected(unit) then
-		texture:SetVertexColor(0.5, 0.5, 0.5)
+		bar:SetStatusBarColor(0.5, 0.5, 0.5)
 	elseif UnitIsPlayer(unit) and GetCVarBool("UnitFrameClassColor") then
 		local color = RAID_CLASS_COLORS[select(2, UnitClass(unit))] or RAID_CLASS_COLORS.PRIEST
-		texture:SetVertexColor(color.r, color.g, color.b)
+		bar:SetStatusBarColor(color.r, color.g, color.b)
 	else
-		texture:SetVertexColor(0, 1, 0)
+		bar:SetStatusBarColor(0, 1, 0)
 	end
 end
 
 local function ManaColor(bar)
-	local texture = barTextures[bar]
-	if not texture then
+	if not skinnedBars[bar] then
 		return
 	end
 	local unit = bar.unit
@@ -208,21 +235,21 @@ local function ManaColor(bar)
 		info = PowerBarColor.DEMON_RAGE
 	end
 	if not info and altR then
-		texture:SetVertexColor(altR, altG, altB)
+		bar:SetStatusBarColor(altR, altG, altB)
 		return
 	end
 	info = info or PowerBarColor[powerType] or PowerBarColor.MANA
-	texture:SetVertexColor(info.r, info.g, info.b)
+	bar:SetStatusBarColor(info.r, info.g, info.b)
 end
 
 local function SkinBars(health, mana)
 	if not health then
 		return
 	end
-	ClassicBar(health)
+	StyleUnitBar(health)
 	HealthColor(health)
 	if mana then
-		ClassicBar(mana)
+		StyleUnitBar(mana)
 		ManaColor(mana)
 	end
 end
@@ -304,6 +331,28 @@ local function UpdateBorder(frame)
 	Hide(frame.bossTexture)
 end
 
+local function FrameBorder(health, mana, texture, vehicle)
+	if not texture or texture.classicBorderLayer then
+		return
+	end
+	local parent = texture:GetParent()
+	if not parent then
+		return
+	end
+	local layer = CreateFrame("Frame", nil, parent)
+	layer:SetAllPoints(parent)
+	local healthLevel = health and health:GetFrameLevel() or 0
+	local manaLayer = mana and mana:GetFrameLevel() or 0
+	layer:SetFrameLevel(math.max(healthLevel, manaLayer))
+	texture:SetParent(layer)
+	texture:SetDrawLayer("OVERLAY", -1)
+	texture.classicBorderLayer = layer
+	if vehicle then
+		vehicle:SetParent(layer)
+		vehicle:SetDrawLayer("OVERLAY", -1)
+	end
+end
+
 local function PlacePlayer()
 	if IsDefault(PlayerFrame) then
 		Point(PlayerFrame, "TOPLEFT", UIParent, "TOPLEFT", -19 + (PlayerFrame.state == "vehicle" and 0 or VipOffset()), -4)
@@ -340,6 +389,8 @@ local function PlayerArt(_, vehicleType)
 		Point(PlayerStatusTexture, "TOPLEFT", PlayerFrame, "TOPLEFT", 35, -8)
 	end
 	if PlayerFrameBackground then
+		PlayerFrameBackground:SetTexture(0, 0, 0, 0.5)
+		PlayerFrameBackground:SetAlpha(1)
 		PlayerFrameBackground:SetSize(vehicle and 114 or 119, 41)
 	end
 	local barX, barWidth = 106, 119
@@ -351,8 +402,14 @@ local function PlayerArt(_, vehicleType)
 		end
 		barX, barWidth = natural and 116 or 119, natural and 103 or 100
 	end
+	if PlayerHealthBars then
+		Point(PlayerHealthBars, "TOPLEFT", PlayerFrame, "TOPLEFT", barX, -41)
+		PlayerHealthBars:SetSize(barWidth, 12)
+	end
 	if PlayerFrameHealthBar then
-		Point(PlayerFrameHealthBar, "TOPLEFT", PlayerFrame, "TOPLEFT", barX, -41)
+		if PlayerHealthBars then
+			Point(PlayerFrameHealthBar, "TOPLEFT", PlayerHealthBars, "TOPLEFT", 0, 0)
+		end
 		PlayerFrameHealthBar:SetSize(barWidth, 12)
 	end
 	if PlayerFrameManaBar then
@@ -426,14 +483,13 @@ local function SkinPlayer()
 		PlayerFrameFlash:SetDrawLayer("BACKGROUND")
 	end
 	if PlayerFrameBackground then
+		PlayerFrameBackground:SetTexture(0, 0, 0, 0.5)
+		PlayerFrameBackground:SetAlpha(1)
 		Point(PlayerFrameBackground, "TOPLEFT", PlayerFrame, "TOPLEFT", 106, -22)
 	end
 	if PlayerPortrait then
 		PlayerPortrait:SetSize(64, 64)
 		Point(PlayerPortrait, "TOPLEFT", PlayerFrame, "TOPLEFT", 42, -12)
-	end
-	if PlayerFrameTexture then
-		PlayerFrameTexture:SetDrawLayer("BORDER")
 	end
 	PlayerName:SetSize(100, 12)
 	PlayerName:SetJustifyH("CENTER")
@@ -525,7 +581,8 @@ local function SkinPlayer()
 	local manaBar = PlayerFrameAlternateManaBar
 	if manaBar then
 		local mana = PowerBarColor.MANA
-		ClassicBar(manaBar):SetVertexColor(mana.r, mana.g, mana.b)
+		StyleUnitBar(manaBar)
+		manaBar:SetStatusBarColor(mana.r, mana.g, mana.b)
 		manaBar:SetSize(78, 12)
 		Point(manaBar, "BOTTOMLEFT", PlayerFrame, "BOTTOMLEFT", 114, 23)
 		local background = _G[manaBar:GetName().."Background"]
@@ -539,6 +596,7 @@ local function SkinPlayer()
 		border:SetPoint("TOPLEFT", -10, 0)
 	end
 
+	FrameBorder(PlayerFrameHealthBar, PlayerFrameManaBar, PlayerFrameTexture, PlayerFrameVehicleTexture)
 	SkinBars(PlayerFrameHealthBar, PlayerFrameManaBar)
 	PlayerArt()
 	PlayerRole()
@@ -635,13 +693,18 @@ local function TargetArt(frame)
 		flash:SetDrawLayer("BACKGROUND")
 	end
 	if container.Background then
+		container.Background:SetTexture(0, 0, 0, 0.5)
+		container.Background:SetAlpha(1)
 		container.Background:SetSize(119, 41)
 		Point(container.Background, "TOPRIGHT", frame, "TOPRIGHT", -106, -22)
 	end
-	local nameBackground = frame:CreateTexture(nil, "BORDER")
+	local nameBackground = nameBackgrounds[frame]
+	if not nameBackground then
+		nameBackground = frame:CreateTexture(nil, "BORDER")
+		nameBackgrounds[frame] = nameBackground
+	end
 	Art(nameBackground, TF.."UI-TargetingFrame-LevelBackground", 119, 19)
-	nameBackground:SetPoint("TOPRIGHT", -106, -22)
-	nameBackgrounds[frame] = nameBackground
+	Point(nameBackground, "TOPRIGHT", frame, "TOPRIGHT", -106, -22)
 	if main.ReputationColor then
 		main.ReputationColor:Hide()
 	end
@@ -650,9 +713,6 @@ local function TargetArt(frame)
 		Unmask(container.Portrait, container.PortraitMask)
 		container.Portrait:SetSize(64, 64)
 		Point(container.Portrait, "TOPRIGHT", frame, "TOPRIGHT", -42, -12)
-	end
-	if frame.borderTexture then
-		frame.borderTexture:SetDrawLayer("BORDER")
 	end
 	if main.Name then
 		main.Name:SetSize(100, 10)
@@ -700,9 +760,13 @@ local function TargetArt(frame)
 	if frame.renegadeIcon then
 		frame.renegadeIcon:SetSize(26, 34)
 	end
+	local healthBox = healthBar and healthBar:GetParent()
+	if healthBox then
+		healthBox:SetSize(119, 12)
+		Point(healthBox, "TOPRIGHT", frame, "TOPRIGHT", -106, -41)
+	end
 	if healthBar then
 		healthBar:SetSize(119, 12)
-		Point(healthBar, "TOPRIGHT", frame, "TOPRIGHT", -106, -41)
 	end
 	if manaBar then
 		manaBar:SetSize(119, 12)
@@ -715,6 +779,8 @@ end
 local function SkinTarget(frame, place)
 	skinnedTargets[frame] = true
 	TargetArt(frame)
+	local _, _, _, targetHealthBar, _, targetManaBar = GetTargetParts(frame)
+	FrameBorder(targetHealthBar, targetManaBar, frame.borderTexture)
 	local container = GetTargetParts(frame)
 	if container and container.Flash then
 		container.Flash:SetTexture(TF.."UI-TargetingFrame-Flash")
@@ -778,6 +844,9 @@ local function SkinToT(tot)
 		Point(tot.ManaBar, "TOPRIGHT", tot, "TOPRIGHT", -2, -23)
 	end
 	Hide(tot.PortraitBackground)
+	if frameTexture then
+		FrameBorder(tot.HealthBar, tot.ManaBar, frameTexture)
+	end
 	SkinBars(tot.HealthBar, tot.ManaBar)
 	local place = function()
 		PlaceToT(tot)
@@ -964,6 +1033,9 @@ local function SkinPet()
 	end
 	PetFrameBackground:Hide()
 	Hide(PetFrame.PortraitBackground)
+	if PetFrameTexture then
+		FrameBorder(PetFrameHealthBar, PetFrameManaBar, PetFrameTexture)
+	end
 	SkinBars(PetFrameHealthBar, PetFrameManaBar)
 	PetArt()
 	hooksecurefunc("PetFrame_Update", PetArt)
@@ -1094,6 +1166,9 @@ local function SkinParty(frame)
 	end
 	if frame.ReadyCheck then
 		Point(frame.ReadyCheck, "CENTER", frame.Portrait, "CENTER")
+	end
+	if frame.Texture then
+		FrameBorder(healthBar, manaBar, frame.Texture, frame.VehicleTexture)
 	end
 	SkinBars(healthBar, manaBar)
 
