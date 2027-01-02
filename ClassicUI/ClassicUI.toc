@@ -1,8 +1,8 @@
 ## Interface: 50400
-## X-SIRUS-VERSION: 3
+## X-SIRUS-VERSION: 4
 ## Title: ClassicUI
 ## Author: Sirus, Qblolz (Sirus Reborn)
-## Version: 1.1.7
+## Version: 1.1.8
 ## Notes: Restores the classic pre-Dragonflight interface
 ## Notes-ruRU: Возвращает классический интерфейс, как до Dragonflight
 ## X-Category: Action Bars
